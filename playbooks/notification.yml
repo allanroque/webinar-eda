@@ -1,0 +1,8 @@
+---
+- name: notificacao
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: notificacao do incidente
+      debug:
+        msg: notificacao do incidente
