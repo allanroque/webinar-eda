@@ -1,8 +1,42 @@
 ---
-- name: notificacao
+- name: Notificação de incidente (EDA)
   hosts: localhost
   gather_facts: false
+
+  vars:
+    # Mensagem padrão (caso nenhuma informação venha do evento)
+    msg_padrao: "Incidente recebido via Event-Driven Ansible."
+    # Severidades possíveis
+    severidades_permitidas:
+      - critical
+      - high
+      - medium
+      - low
+      - info
+
   tasks:
-    - name: notificacao do incidente
+    - name: Extrair informações do evento (se disponíveis)
+      set_fact:
+        incidente_id: "{{ ansible_eda.event.incident_id | default('N/A') }}"
+        origem: "{{ ansible_eda.event.source | default('desconhecida') }}"
+        severidade: "{{ ansible_eda.event.severity | default('info') }}"
+        descricao: "{{ ansible_eda.event.description | default(msg_padrao) }}"
+
+    - name: Validar severidade recebida
+      assert:
+        that:
+          - severidade in severidades_permitidas
+        fail_msg: "Severidade '{{ severidade }}' não reconhecida."
+        success_msg: "Severidade '{{ severidade }}' válida."
+
+    - name: Montar mensagem de notificação
+      set_fact:
+        mensagem_notificacao: >
+          [INCIDENTE] ID={{ incidente_id }}
+          | Origem={{ origem }}
+          | Severidade={{ severidade | upper }}
+          | Descrição={{ descricao }}
+
+    - name: Exibir notificação formatada
       debug:
-        msg: notificacao do incidente
+        msg: "{{ mensagem_notificacao }}"
